@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>Peso Secadora</title>
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --danger: #dc2626;
+      --border: #e2e8f0;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 24px;
+    }
+
+    /* Barra superior fixa */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: var(--primary);
+      color: #fff;
+      padding: 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+      transition: background 0.3s;
+    }
+
+    header.over-limit {
+      background: var(--danger);
+    }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    .total-box small {
+      display: block;
+      font-size: 0.75rem;
+      opacity: 0.9;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .total-weight {
+      font-size: 2rem;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+
+    .controls {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    select, .btn-reset {
+      background: rgba(255,255,255,0.2);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.35);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    select option { color: var(--text); }
+
+    /* Grade em formato de tabela */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      padding: 12px;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 10px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+
+    .icon {
+      font-size: 2.4rem;
+      line-height: 1;
+      margin-bottom: 6px;
+    }
+
+    .name {
+      font-weight: 700;
+      font-size: 0.95rem;
+      margin-bottom: 2px;
+    }
+
+    .weight {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .counter {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg);
+      border-radius: 8px;
+      padding: 4px;
+    }
+
+    .counter button {
+      width: 36px;
+      height: 36px;
+      border: none;
+      border-radius: 6px;
+      background: var(--primary);
+      color: #fff;
+      font-size: 1.25rem;
+      font-weight: bold;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .counter button.minus {
+      background: #cbd5e1;
+      color: var(--text);
+    }
+
+    .counter span {
+      font-size: 1.1rem;
+      font-weight: 700;
+      min-width: 28px;
+    }
+  </style>
+</head>
+<body>
+
+  <header id="header">
+    <div class="header-top">
+      <div class="total-box">
+        <small id="status-text">Peso Total (Molhado)</small>
+        <div class="total-weight"><span id="total">0.00</span> kg</div>
+      </div>
+      <div class="controls">
+        <select id="limit" onchange="updateTotal()" title="Limite da secadora">
+          <option value="5">Máx 5 kg</option>
+          <option value="6" selected>Máx 6 kg</option>
+          <option value="7">Máx 7 kg</option>
+          <option value="8">Máx 8 kg</option>
+          <option value="10">Máx 10 kg</option>
+        </select>
+        <button class="btn-reset" onclick="resetAll()">Zerar</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="grid" id="clothes-grid"></main>
+
+  <script>
+    // Pesos estimados em gramas (roupas úmidas após centrifugação)
+    const items = [
+      { id: 'camiseta', nome: 'Camiseta', peso: 300, icone: '👕' },
+      { id: 'jeans', nome: 'Calça Jeans', peso: 950, icone: '👖' },
+      { id: 'moletom', nome: 'Moletom / Casaco', peso: 850, icone: '🧥' },
+      { id: 'bermuda', nome: 'Bermuda / Shorts', peso: 400, icone: '🩳' },
+      { id: 'intima', nome: 'Cueca / Calcinha', peso: 100, icone: '🩲' },
+      { id: 'meia', nome: 'Par de Meias', peso: 100, icone: '🧦' },
+      { id: 'toalha_banho', nome: 'Toalha de Banho', peso: 750, icone: '🛁' },
+      { id: 'toalha_rosto', nome: 'Toalha de Rosto', peso: 250, icone: '🧻' },
+      { id: 'lencol', nome: 'Lençol (Casal)', peso: 1100, icone: '🛏️' },
+      { id: 'fronha', nome: 'Fronha', peso: 200, icone: '🛌' }
+    ];
+
+    const counts = {};
+    const grid = document.getElementById('clothes-grid');
+
+    function render() {
+      grid.innerHTML = '';
+      items.forEach(item => {
+        counts[item.id] = 0;
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `
+          <div>
+            <div class="icon">${item.icone}</div>
+            <div class="name">${item.nome}</div>
+            <div class="weight">${item.peso} g / peça</div>
+          </div>
+          <div class="counter">
+            <button class="minus" onclick="changeQty('${item.id}', -1)">−</button>
+            <span id="qty-${item.id}">0</span>
+            <button onclick="changeQty('${item.id}', 1)">+</button>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function changeQty(id, delta) {
+      counts[id] = Math.max(0, counts[id] + delta);
+      document.getElementById(`qty-${id}`).textContent = counts[id];
+      updateTotal();
+    }
+
+    function updateTotal() {
+      let totalGrams = 0;
+      items.forEach(item => {
+        totalGrams += counts[item.id] * item.peso;
+      });
+      const totalKg = totalGrams / 1000;
+      const limit = parseFloat(document.getElementById('limit').value);
+
+      document.getElementById('total').textContent = totalKg.toFixed(2);
+      const header = document.getElementById('header');
+      const status = document.getElementById('status-text');
+
+      if (totalKg > limit) {
+        header.classList.add('over-limit');
+        status.textContent = `Acima do limite (${limit} kg)!`;
+      } else {
+        header.classList.remove('over-limit');
+        status.textContent = 'Peso Total (Molhado)';
+      }
+    }
+
+    function resetAll() {
+      items.forEach(item => {
+        counts[item.id] = 0;
+        document.getElementById(`qty-${item.id}`).textContent = '0';
+      });
+      updateTotal();
+    }
+
+    render();
+  </script>
+</body>
+</html>
